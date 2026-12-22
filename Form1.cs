@@ -16,7 +16,7 @@ namespace skabegne
             addconsole("hi i'm kekcroc!");
         }
 
-        private void compilebutton_Click(object sender, EventArgs e)
+        private void compilebutton_Click(object sender, EventArgs efgsjfggfgdujsagejuyhgseagfhjgjsdfkgfgfdssgfjadg)
         {
             if (!File.Exists(selectedfile))
             {
@@ -25,19 +25,27 @@ namespace skabegne
             }
             compiler hsdgtusahgjk = new compiler();
             hsdgtusahgjk.frontform = this;
-            hsdgtusahgjk.compile(File.ReadAllText(selectedfile), selectedfile);
+            try
+            {
+                hsdgtusahgjk.compile(File.ReadAllText(selectedfile), selectedfile);
+            }
+            catch (Exception e)
+            {
+                addconsole(e.ToString());
+            }
         }
 
         private string selectedfile = string.Empty;
         private void selectfilebutton_Click(object sender, EventArgs e)
         {
-            OpenFileDialog openFileDialog1 = new OpenFileDialog();
-
-            openFileDialog1.InitialDirectory = Directory.GetCurrentDirectory();
-            openFileDialog1.Filter = "Skabegne files (*.assm)|*.assm|txt files (*.txt)|*.txt|All files (*.*)|*.*";
-            openFileDialog1.FilterIndex = 1;
-            openFileDialog1.RestoreDirectory = true;
-            openFileDialog1.CheckFileExists = true;
+            OpenFileDialog openFileDialog1 = new OpenFileDialog
+            {
+                InitialDirectory = Directory.GetCurrentDirectory(),
+                Filter = "Skabegne files (*.assm)|*.assm|txt files (*.txt)|*.txt|All files (*.*)|*.*",
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                CheckFileExists = true
+            };
 
             if (openFileDialog1.ShowDialog() == DialogResult.OK)
             {

@@ -9,6 +9,7 @@ namespace skabegne
     internal class compiler
     {
         static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padnext", "paduntil", "skipto", "when", "whenn't", "insertfile" };
+        static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile" };
         public Form1 frontform;
         public void compile(string filecontents, string filelocation)
         {
@@ -20,163 +21,111 @@ namespace skabegne
             for (int i = 0; i < tokens.Count; i++)
             {
                 string bitchtoken = tokens[i].contents;
-                if (bitchtoken == "macro")
+                if (specialkewowrdsws.Contains(tokens[i].contents))
                 {
+                    bool hascontents = (bitchtoken == "macro" || bitchtoken == "when" || bitchtoken == "whenn't");
                     int startindex = i;
                     i++;
-                    tokey macrotoken = tokens[i];
-                    if (reservedkeywords.Contains(macrotoken.contents))
+                    tokey definitiontoken = tokens[i];
+                    if (reservedkeywords.Contains(definitiontoken.contents))
                     {
-                        addconsole(macrotoken + " uses a reserved keyword!");
+                        addconsole(definitiontoken + " uses a reserved keyword!");
                         continue;
                     }
-                    i++;
                     List<string> parameters = new List<string>();
-                    while (tokens[i].contents != "[")
+                    List<tokey> contents = new List<tokey>();
+                    if (hascontents)
                     {
-                        if (i == tokens.Count)
-                        {
-                            addconsole("missing start of contents [ for macro " + macrotoken + "!");
-                            break;
-                        }
-                        parameters.Add(tokens[i].contents);
                         i++;
-                    }
-                    i++;
-                    int bracketindentation = 1;
-                    List<tokey> macrocontents = new List<tokey>();
-                    while (bracketindentation > 0)
-                    {
-                        if (i == tokens.Count)
+                        while (tokens[i].contents != "[")
                         {
-                            addconsole("missing end of contents ] for macro " + macrotoken + "!");
-                            break;
-                        }
-                        if (tokens[i].contents == "[")
-                            bracketindentation++;
-                        else if (tokens[i].contents == "]")
-                        {
-                            bracketindentation--;
-                            if (bracketindentation == 0)
+                            if (i == tokens.Count)
+                            {
+                                addconsole("missing start of contents [ for " + bitchtoken + " " + definitiontoken + "!");
                                 break;
-                        }
-                        tokey tock = new tokey(tokens[i]);
-                        tock.origins.Insert(0, "macro " + macrotoken);
-                        macrocontents.Add(tock);
-                        i++;
-                    }
-                    if (macros.ContainsKey(macrotoken.contents))
-                        macros.Remove(macrotoken.contents);
-                    textmacro newmacro = new textmacro();
-                    newmacro.contents = macrocontents.ToArray();
-                    newmacro.parameternames = parameters.ToArray();
-                    macros.Add(macrotoken.contents, newmacro);
-                    tokens.RemoveRange(startindex, i - startindex + 1);
-                    i = startindex - 1;
-                }
-                else if (bitchtoken == "alias")
-                {
-                    i++;
-                    tokey macrotoken = tokens[i];
-                    if (reservedkeywords.Contains(macrotoken.contents))
-                    {
-                        addconsole(macrotoken + " uses a reserved keyword!");
-                        continue;
-                    }
-                    i++;
-                    if (macros.ContainsKey(macrotoken.contents))
-                        macros.Remove(macrotoken.contents);
-                    textmacro newmacro = new textmacro();
-                    tokey tock = new tokey(tokens[i]);
-                    tock.origins.Insert(0, "macro " + macrotoken);
-                    newmacro.contents = new tokey[] { tock };
-                    newmacro.parameternames = new string[0];
-                    macros.Add(macrotoken.contents, newmacro);
-                    i -= 2;
-                    tokens.RemoveRange(i, 3);
-                    i--; //we reparse the next tokenz
-                }
-                else if (bitchtoken == "enable" || bitchtoken == "disable")
-                {
-                    i++;
-                    tokey flagtoken = tokens[i];
-                    if (reservedkeywords.Contains(flagtoken.contents))
-                    {
-                        addconsole(flagtoken + " uses a reserved keyword!");
-                        continue;
-                    }
-                    if (flags.ContainsKey(flagtoken.contents))
-                        flags[flagtoken.contents] = bitchtoken == "enable";
-                    else
-                        flags.Add(flagtoken.contents, bitchtoken == "enable");
-                    i--;
-                    tokens.RemoveRange(i, 2);
-                    i--; //we reparse the next tokenz
-                }
-                else if (bitchtoken == "when" || bitchtoken == "whenn't")
-                {
-                    i++;
-                    tokey flagtoken = tokens[i];
-                    if (flags.ContainsKey(flagtoken.contents))
-                    {
-                        i++;
-                        if (tokens[i].contents != "[")
-                        {
-                            addconsole(flagtoken + " does not have any contents!");
-                            continue;
+                            }
+                            parameters.Add(tokens[i].contents);
+                            i++;
                         }
                         i++;
-                        int endindex = i;
                         int bracketindentation = 1;
                         while (bracketindentation > 0)
                         {
-                            if (endindex == tokens.Count)
+                            if (i == tokens.Count)
                             {
-                                addconsole("missing end of contents ] for macro " + flagtoken + "!");
+                                addconsole("missing end of contents ] for " + bitchtoken + " " + definitiontoken + "!");
                                 break;
                             }
-                            if (tokens[endindex].contents == "[")
+                            if (tokens[i].contents == "[")
                                 bracketindentation++;
-                            else if (tokens[endindex].contents == "]")
+                            else if (tokens[i].contents == "]")
                             {
                                 bracketindentation--;
                                 if (bracketindentation == 0)
                                     break;
                             }
-                            endindex++;
+                            tokey tock = new tokey(tokens[i]);
+                            //tock.origins.Insert(0, "macro " + definitiontoken);
+                            contents.Add(tock);
+                            i++;
                         }
-                        i -= 3; //AND WE'RE BACK!! to the when/whenn't
-                        if (flags[flagtoken.contents] == (bitchtoken == "when")) //enabled
-                        {
-                            tokens.RemoveAt(endindex);
-                            tokens.RemoveRange(i, 3);
-                        }
-                        else //disabled
-                        {
-                            tokens.RemoveRange(i, endindex - i + 1);
-                        }
-                        i--; //we reparse the next tokenz
                     }
-                    else
+                    else if (bitchtoken == "alias")
                     {
-                        addconsole("flag " + tokens[i].contents + " is undefined!");
-                        continue;
+                        i++;
+                        contents.Add(tokens[i]);
                     }
-                }
-                else if (bitchtoken == "insertfile")
-                {
-                    tokey filepathtoken = tokens[i+1];
-                    tokens.RemoveRange(i, 2);
-                    string insertfilelocation = Path.Combine(Path.GetDirectoryName(filelocation), filepathtoken.contents);
-                    string i_am_fully_annoyed_at_this_code_this_all_looks_like_fucking_shit_i_just_need_this_to_work_for_now = Path.GetFullPath(insertfilelocation);
-                    if (alreadyinsertedfiles.Contains(i_am_fully_annoyed_at_this_code_this_all_looks_like_fucking_shit_i_just_need_this_to_work_for_now))
+                    addconsole("~__~_~_~__~_~__~_~_~_~");
+                    addconsole(definitiontoken.ToString());
+                    addconsole(string.Join("~", parameters));
+                    addconsole(string.Join("~", contents));
+                    tokens.RemoveRange(startindex, i - startindex + 1);
+                    switch (bitchtoken)
                     {
-                        addconsole("cannot insert file " + filepathtoken.contents + " more than once! (this is to prevent recursion)");
-                        continue;
+                        case "macro":
+                        case "alias":
+                            if (macros.ContainsKey(definitiontoken.contents))
+                                macros.Remove(definitiontoken.contents);
+                            textmacro newmacro = new textmacro();
+                            newmacro.contents = contents.ToArray();
+                            newmacro.parameternames = parameters.ToArray();
+                            macros.Add(definitiontoken.contents, newmacro);
+                            break;
+                        case "enable":
+                        case "disable":
+                            if (flags.ContainsKey(definitiontoken.contents))
+                                flags[definitiontoken.contents] = bitchtoken == "enable";
+                            else
+                                flags.Add(definitiontoken.contents, bitchtoken == "enable");
+                            break;
+                        case "when":
+                        case "whenn't":
+                            if (flags.ContainsKey(definitiontoken.contents))
+                            {
+                                if (flags[definitiontoken.contents] == (bitchtoken == "when"))
+                                {
+                                    tokens.InsertRange(startindex, contents);
+                                }
+                            }
+                            else
+                            {
+                                addconsole("flag " + definitiontoken + " is undefined!");
+                                continue;
+                            }
+                            break;
+                        case "insertfile":
+                            string insertfilelocation = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filelocation), definitiontoken.contents));
+                            if (alreadyinsertedfiles.Contains(insertfilelocation))
+                            {
+                                addconsole("cannot insert file " + definitiontoken.contents + " more than once! (this is to prevent recursion)");
+                                continue;
+                            }
+                            alreadyinsertedfiles.Add(insertfilelocation);
+                            List<tokey> EVENMORETOKENS = tokenize(File.ReadAllText(insertfilelocation), definitiontoken.origins, Path.GetFileName(insertfilelocation));
+                            tokens.InsertRange(startindex, EVENMORETOKENS);
+                            break;
                     }
-                    List<tokey> EVENMORETOKENS = tokenize(File.ReadAllText(insertfilelocation), filepathtoken.origins, insertfilelocation);
-                    tokens.InsertRange(i, EVENMORETOKENS);
-                    i--;
+                    i = startindex - 1;
                 }
                 else if (macros.ContainsKey(bitchtoken))
                 {
@@ -203,7 +152,7 @@ namespace skabegne
                     }
                     tokens.RemoveAt(i);
                     tokens.InsertRange(i, newcontents);
-                    i--; //we reparse the next tokenz
+                    i--;
                 }
             }
             outputtokens(tokens, filelocation);

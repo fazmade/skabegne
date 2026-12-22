@@ -29,28 +29,31 @@
         private void InitializeComponent()
         {
             this.filebox = new System.Windows.Forms.TextBox();
-            this.label1 = new System.Windows.Forms.Label();
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection = new System.Windows.Forms.Label();
             this.selectfilebutton = new System.Windows.Forms.Button();
             this.compilebutton = new System.Windows.Forms.Button();
             this.consoleout = new System.Windows.Forms.RichTextBox();
+            this.crerc = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // filebox
             // 
+            this.filebox.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.filebox.Location = new System.Drawing.Point(12, 37);
             this.filebox.Name = "filebox";
             this.filebox.Size = new System.Drawing.Size(284, 20);
             this.filebox.TabIndex = 0;
             this.filebox.TextChanged += new System.EventHandler(this.filebox_TextChanged);
             // 
-            // label1
+            // didyouknowthistellsyouthatthisisusedforthefilellocationselection
             // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(13, 13);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(60, 13);
-            this.label1.TabIndex = 1;
-            this.label1.Text = "file location";
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.AutoSize = true;
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.Location = new System.Drawing.Point(13, 13);
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.Name = "didyouknowthistellsyouthatthisisusedforthefilellocationselection";
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.Size = new System.Drawing.Size(60, 13);
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.TabIndex = 1;
+            this.didyouknowthistellsyouthatthisisusedforthefilellocationselection.Text = "file location";
             // 
             // selectfilebutton
             // 
@@ -64,7 +67,7 @@
             // 
             // compilebutton
             // 
-            this.compilebutton.Location = new System.Drawing.Point(116, 110);
+            this.compilebutton.Location = new System.Drawing.Point(12, 63);
             this.compilebutton.Name = "compilebutton";
             this.compilebutton.Size = new System.Drawing.Size(75, 23);
             this.compilebutton.TabIndex = 3;
@@ -74,21 +77,35 @@
             // 
             // consoleout
             // 
-            this.consoleout.Location = new System.Drawing.Point(315, 10);
+            this.consoleout.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.consoleout.Location = new System.Drawing.Point(12, 92);
             this.consoleout.Name = "consoleout";
-            this.consoleout.Size = new System.Drawing.Size(232, 215);
+            this.consoleout.Size = new System.Drawing.Size(284, 215);
             this.consoleout.TabIndex = 4;
             this.consoleout.Text = "";
+            // 
+            // crerc
+            // 
+            this.crerc.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.crerc.AutoSize = true;
+            this.crerc.Location = new System.Drawing.Point(12, 314);
+            this.crerc.Name = "crerc";
+            this.crerc.Size = new System.Drawing.Size(66, 13);
+            this.crerc.TabIndex = 5;
+            this.crerc.Text = "made by ME";
             // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(310, 339);
+            this.Controls.Add(this.crerc);
             this.Controls.Add(this.consoleout);
             this.Controls.Add(this.compilebutton);
             this.Controls.Add(this.selectfilebutton);
-            this.Controls.Add(this.label1);
+            this.Controls.Add(this.didyouknowthistellsyouthatthisisusedforthefilellocationselection);
             this.Controls.Add(this.filebox);
             this.Name = "Form1";
             this.Text = "Skabegne";
@@ -100,10 +117,11 @@
         #endregion
 
         private System.Windows.Forms.TextBox filebox;
-        private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.Label didyouknowthistellsyouthatthisisusedforthefilellocationselection;
         private System.Windows.Forms.Button selectfilebutton;
         private System.Windows.Forms.Button compilebutton;
         private System.Windows.Forms.RichTextBox consoleout;
+        private System.Windows.Forms.Label crerc;
     }
 }
 
