@@ -8,8 +8,8 @@ namespace skabegne
 {
     internal class compiler
     {
-        static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padtonext", "paduntil", "skipto", "when", "whenn't", "insertfile", "protect", "contratect", "+", "-" };
-        static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile", "protect", "contratect" };
+        static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padtonext", "paduntil", "skipto", "when", "whenn't", "insertfile", "protect", "contratect", "+", "-", "undef", "stopandoutput", "setstatic", "setdynamic", "consoleout" };
+        static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile", "protect", "contratect", "undef", "setstatic", "setdynamic", "consoleout" };
         public Form1 frontform;
         public void compile(string filecontents, string filelocation, int outputting)
         {
@@ -23,52 +23,85 @@ namespace skabegne
             Dictionary<string, textmacro> macros = new Dictionary<string, textmacro>();
             Dictionary<string, bool> flags = new Dictionary<string, bool>();
             List<string> protection = new List<string>();
+            List<string> dyanmic = new List<string>();
             List<string> alreadyinsertedfiles = new List<string>() { Path.GetFullPath(filelocation) };
+            int contentindentation = 0;
             for (int i = 0; i < tokens.Count; i++)
             {
                 string bitchtoken = tokens[i].contents;
-                if (specialkewowrdsws.Contains(tokens[i].contents))
+                if (specialkewowrdsws.Contains(tokens[i].contents) && contentindentation == 0)
                 {
-                    bool hascontents = (bitchtoken == "macro" || bitchtoken == "when" || bitchtoken == "whenn't");
+                    bool hascontents = (bitchtoken == "macro" || bitchtoken == "when" || bitchtoken == "whenn't" || bitchtoken == "consoleout");
                     int startindex = i;
-                    i++;
+                    int endindex = int.MaxValue;
+                    if (bitchtoken != "consoleout")
+                        i++;
                     tokey definitiontoken = tokens[i];
                     List<string> parameters = new List<string>();
                     List<tokey> contents = new List<tokey>();
                     if (hascontents)
                     {
                         i++;
-                        while (tokens[i].contents != "[")
+                        while (tokens[i].contents != "[" && tokens[i].contents != "|")
                         {
                             if (i == tokens.Count)
                             {
-                                addconsole("missing start of contents [ for " + bitchtoken + " " + definitiontoken + "!");
+                                addconsole("missing start of contents for " + bitchtoken + " " + definitiontoken + "!");
                                 break;
                             }
                             parameters.Add(tokens[i].contents);
                             i++;
                         }
-                        i++;
                         int bracketindentation = 1;
-                        while (bracketindentation > 0)
+                        if (tokens[i].contents == "|")
                         {
-                            if (i == tokens.Count)
+                            endindex = i;
+                            i = startindex - 2;
+                            while (bracketindentation > 0)
                             {
-                                addconsole("missing end of contents ] for " + bitchtoken + " " + definitiontoken + "!");
-                                break;
-                            }
-                            if (tokens[i].contents == "[")
-                                bracketindentation++;
-                            else if (tokens[i].contents == "]")
-                            {
-                                bracketindentation--;
-                                if (bracketindentation == 0)
+                                if (i == tokens.Count)
+                                {
+                                    addconsole("missing end of contents for " + bitchtoken + " " + definitiontoken + "!");
                                     break;
+                                }
+                                if (tokens[i].contents == "]")
+                                    bracketindentation++;
+                                else if (tokens[i].contents == "[")
+                                {
+                                    bracketindentation--;
+                                    if (bracketindentation == 0)
+                                        break;
+                                }
+                                tokey tock = new tokey(tokens[i]);
+                                //tock.origins.Insert(0, "macro " + definitiontoken);
+                                contents.Insert(0, tock);
+                                i--;
                             }
-                            tokey tock = new tokey(tokens[i]);
-                            //tock.origins.Insert(0, "macro " + definitiontoken);
-                            contents.Add(tock);
+                            startindex = i;
+                        }
+                        else
+                        {
                             i++;
+                            while (bracketindentation > 0)
+                            {
+                                if (i == tokens.Count)
+                                {
+                                    addconsole("missing end of contents for " + bitchtoken + " " + definitiontoken + "!");
+                                    break;
+                                }
+                                if (tokens[i].contents == "[")
+                                    bracketindentation++;
+                                else if (tokens[i].contents == "]")
+                                {
+                                    bracketindentation--;
+                                    if (bracketindentation == 0)
+                                        break;
+                                }
+                                tokey tock = new tokey(tokens[i]);
+                                //tock.origins.Insert(0, "macro " + definitiontoken);
+                                contents.Add(tock);
+                                i++;
+                            }
                         }
                     }
                     else if (bitchtoken == "alias")
@@ -76,9 +109,11 @@ namespace skabegne
                         i++;
                         contents.Add(tokens[i]);
                     }
-                    tokens.RemoveRange(startindex, i - startindex + 1);
+                    if (endindex == int.MaxValue)
+                        endindex = i;
+                    tokens.RemoveRange(startindex, endindex - startindex + 1);
                     i = startindex - 1;
-                    if (reservedkeywords.Contains(definitiontoken.contents))
+                    if (reservedkeywords.Contains(definitiontoken.contents) && bitchtoken != "consoleout")
                     {
                         addconsole(definitiontoken + " uses a reserved keyword!");
                         continue;
@@ -106,13 +141,6 @@ namespace skabegne
                             else
                                 flags.Add(definitiontoken.contents, bitchtoken == "enable");
                             break;
-                        case "protect":
-                            protection.Add(definitiontoken.contents);
-                            break;
-                        case "contratect":
-                            if (protection.Contains(definitiontoken.contents))
-                                protection.Remove(definitiontoken.contents);
-                            break;
                         case "when":
                         case "whenn't":
                             if (flags.ContainsKey(definitiontoken.contents))
@@ -139,10 +167,53 @@ namespace skabegne
                             List<tokey> EVENMORETOKENS = tokenize(File.ReadAllText(insertfilelocation), definitiontoken.origins, definitiontoken.contents);
                             tokens.InsertRange(startindex, EVENMORETOKENS);
                             break;
+                        case "protect":
+                            protection.Add(definitiontoken.contents);
+                            break;
+                        case "contratect":
+                            if (protection.Contains(definitiontoken.contents))
+                                protection.Remove(definitiontoken.contents);
+                            break;
+                        case "undef":
+                            if (protection.Contains(definitiontoken.contents))
+                            {
+                                addconsole(definitiontoken + " is protected and cannot be undefined!");
+                                break;
+                            }
+                            if (macros.ContainsKey(definitiontoken.contents))
+                                macros.Remove(definitiontoken.contents);
+                            break;
+                        case "setdynamic":
+                            dyanmic.Add(definitiontoken.contents);
+                            break;
+                        case "setstatic":
+                            if (dyanmic.Contains(definitiontoken.contents))
+                                dyanmic.Remove(definitiontoken.contents);
+                            break;
+                        case "consoleout":
+                            StringBuilder fuckyoubaltimore = new StringBuilder();
+                            foreach (tokey f in contents)
+                            {
+                                fuckyoubaltimore.Append(f.contents);
+                                fuckyoubaltimore.Append(" ");
+                            }
+                            addconsole(fuckyoubaltimore.ToString());
+                            break;
                     }
+                }
+                else if (bitchtoken == "[")
+                    contentindentation++;
+                else if (bitchtoken == "]")
+                    contentindentation--;
+                else if (bitchtoken == "stopandoutput")
+                {
+                    outputtokens(tokens, filelocation);
+                    return;
                 }
                 else if (macros.ContainsKey(bitchtoken))
                 {
+                    if (contentindentation != 0 && !dyanmic.Contains(bitchtoken))
+                        continue;
                     textmacro da_macrew = macros[bitchtoken];
                     Dictionary<string, tokey> parameterreplacements = new Dictionary<string, tokey>();
                     foreach (string paramatar in da_macrew.parameternames)
@@ -300,7 +371,7 @@ namespace skabegne
 
                 if (comment)
                 {
-                    if (curchar == '|' && nextchar == '|')
+                    if (curchar == '~' && nextchar == '~')
                     {
                         comment = false;
                         i++;
@@ -311,7 +382,7 @@ namespace skabegne
                         line++;
                     }
                 }
-                else if (curchar == '|' && nextchar == '|')
+                else if (curchar == '~' && nextchar == '~')
                 {
                     potentiallypoptoken(ref piece, ref tokens, line, originfile, origins);
                     comment = true;
@@ -403,7 +474,10 @@ namespace skabegne
         }
         public override string ToString()
         {
-            return contents + " { " + string.Join(" : ", origins) + " }";
+            if (origins.Count == 1)
+                return contents + " " + origins[0];
+            else
+                return contents + " { " + string.Join(" : ", origins) + " }";
         }
     }
     class textmacro

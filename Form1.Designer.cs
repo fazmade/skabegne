@@ -102,13 +102,14 @@
             this.compileoption.FormattingEnabled = true;
             this.compileoption.Items.AddRange(new object[] {
             "binary (default)",
-            "tokens",
+            "tokens (raw)",
             "tokens (processed)",
             "tokens (prebinary)"});
             this.compileoption.Location = new System.Drawing.Point(94, 64);
             this.compileoption.Name = "compileoption";
             this.compileoption.Size = new System.Drawing.Size(121, 21);
             this.compileoption.TabIndex = 6;
+            this.compileoption.Text = "binary (default)";
             // 
             // Form1
             // 
