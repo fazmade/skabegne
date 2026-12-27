@@ -27,7 +27,7 @@ namespace skabegne
             hsdgtusahgjk.frontform = this;
             try
             {
-                hsdgtusahgjk.compile(File.ReadAllText(selectedfile), selectedfile);
+                hsdgtusahgjk.compile(File.ReadAllText(selectedfile), selectedfile, compileoption.SelectedIndex);
             }
             catch (Exception e)
             {

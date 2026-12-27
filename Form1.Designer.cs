@@ -34,6 +34,7 @@
             this.compilebutton = new System.Windows.Forms.Button();
             this.consoleout = new System.Windows.Forms.RichTextBox();
             this.crerc = new System.Windows.Forms.Label();
+            this.compileoption = new System.Windows.Forms.ComboBox();
             this.SuspendLayout();
             // 
             // filebox
@@ -96,11 +97,25 @@
             this.crerc.TabIndex = 5;
             this.crerc.Text = "made by ME";
             // 
+            // compileoption
+            // 
+            this.compileoption.FormattingEnabled = true;
+            this.compileoption.Items.AddRange(new object[] {
+            "binary (default)",
+            "tokens",
+            "tokens (processed)",
+            "tokens (prebinary)"});
+            this.compileoption.Location = new System.Drawing.Point(94, 64);
+            this.compileoption.Name = "compileoption";
+            this.compileoption.Size = new System.Drawing.Size(121, 21);
+            this.compileoption.TabIndex = 6;
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(310, 339);
+            this.Controls.Add(this.compileoption);
             this.Controls.Add(this.crerc);
             this.Controls.Add(this.consoleout);
             this.Controls.Add(this.compilebutton);
@@ -122,6 +137,7 @@
         private System.Windows.Forms.Button compilebutton;
         private System.Windows.Forms.RichTextBox consoleout;
         private System.Windows.Forms.Label crerc;
+        private System.Windows.Forms.ComboBox compileoption;
     }
 }
 

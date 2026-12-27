@@ -8,15 +8,21 @@ namespace skabegne
 {
     internal class compiler
     {
-        static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padnext", "paduntil", "skipto", "when", "whenn't", "insertfile" };
-        static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile" };
+        static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padtonext", "paduntil", "skipto", "when", "whenn't", "insertfile", "protect", "contratect", "+", "-" };
+        static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile", "protect", "contratect" };
         public Form1 frontform;
-        public void compile(string filecontents, string filelocation)
+        public void compile(string filecontents, string filelocation, int outputting)
         {
             List<tokey> tokens = tokenize(filecontents, new List<string>(), Path.GetFileName(filelocation));
+            if (outputting == 1)
+            {
+                outputtokens(tokens, filelocation);
+                return;
+            }
             //macro stuff
             Dictionary<string, textmacro> macros = new Dictionary<string, textmacro>();
             Dictionary<string, bool> flags = new Dictionary<string, bool>();
+            List<string> protection = new List<string>();
             List<string> alreadyinsertedfiles = new List<string>() { Path.GetFullPath(filelocation) };
             for (int i = 0; i < tokens.Count; i++)
             {
@@ -27,11 +33,6 @@ namespace skabegne
                     int startindex = i;
                     i++;
                     tokey definitiontoken = tokens[i];
-                    if (reservedkeywords.Contains(definitiontoken.contents))
-                    {
-                        addconsole(definitiontoken + " uses a reserved keyword!");
-                        continue;
-                    }
                     List<string> parameters = new List<string>();
                     List<tokey> contents = new List<tokey>();
                     if (hascontents)
@@ -75,15 +76,22 @@ namespace skabegne
                         i++;
                         contents.Add(tokens[i]);
                     }
-                    addconsole("~__~_~_~__~_~__~_~_~_~");
-                    addconsole(definitiontoken.ToString());
-                    addconsole(string.Join("~", parameters));
-                    addconsole(string.Join("~", contents));
                     tokens.RemoveRange(startindex, i - startindex + 1);
+                    i = startindex - 1;
+                    if (reservedkeywords.Contains(definitiontoken.contents))
+                    {
+                        addconsole(definitiontoken + " uses a reserved keyword!");
+                        continue;
+                    }
                     switch (bitchtoken)
                     {
                         case "macro":
                         case "alias":
+                            if (protection.Contains(definitiontoken.contents))
+                            {
+                                addconsole(definitiontoken + " is protected and cannot be changed!");
+                                break;
+                            }
                             if (macros.ContainsKey(definitiontoken.contents))
                                 macros.Remove(definitiontoken.contents);
                             textmacro newmacro = new textmacro();
@@ -97,6 +105,13 @@ namespace skabegne
                                 flags[definitiontoken.contents] = bitchtoken == "enable";
                             else
                                 flags.Add(definitiontoken.contents, bitchtoken == "enable");
+                            break;
+                        case "protect":
+                            protection.Add(definitiontoken.contents);
+                            break;
+                        case "contratect":
+                            if (protection.Contains(definitiontoken.contents))
+                                protection.Remove(definitiontoken.contents);
                             break;
                         case "when":
                         case "whenn't":
@@ -121,11 +136,10 @@ namespace skabegne
                                 continue;
                             }
                             alreadyinsertedfiles.Add(insertfilelocation);
-                            List<tokey> EVENMORETOKENS = tokenize(File.ReadAllText(insertfilelocation), definitiontoken.origins, Path.GetFileName(insertfilelocation));
+                            List<tokey> EVENMORETOKENS = tokenize(File.ReadAllText(insertfilelocation), definitiontoken.origins, definitiontoken.contents);
                             tokens.InsertRange(startindex, EVENMORETOKENS);
                             break;
                     }
-                    i = startindex - 1;
                 }
                 else if (macros.ContainsKey(bitchtoken))
                 {
@@ -155,8 +169,116 @@ namespace skabegne
                     i--;
                 }
             }
-            outputtokens(tokens, filelocation);
+            if (outputting == 2)
+            {
+                outputtokens(tokens, filelocation);
+                return;
+            }
+            //uhh the padding stuff
+            int fileposition = 0;
+            Dictionary<string, int> setdata = new Dictionary<string, int>() { {" ", 0} };
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                string woweez = tokens[i].contents;
+                if (woweez.EndsWith(":"))
+                {
+                    string name = woweez.Substring(0, woweez.Length-1);
+                    setdata.Add("<" + name, topbyte(fileposition));
+                    setdata.Add(">" + name, bottombyte(fileposition));
+                    tokens.RemoveAt(i);
+                    i--;
+                }
+                else if (woweez == "padtonext" || woweez == "paduntil")
+                {
+                    int addlength = fileposition % 256;
+                    tokey basetoken = tokens[i];
+                    tokens.RemoveAt(i);
+                    if (woweez == "paduntil")
+                    {
+                        int irequest /*<- that's a þaldi reference*/ = int.Parse(tokens[i].contents);
+                        tokens.RemoveAt(i);
+                        int curpagenum = fileposition >> 8;
+                        if (irequest < curpagenum)
+                            addconsole(basetoken + " already passed " + irequest + " page!");
+                        else
+                            addlength += 256 * (irequest - curpagenum);
+                    }
+                    basetoken.contents = " ";
+                    for (int jj = 0; jj < addlength; jj++)
+                    {
+                        tokens.Insert(fileposition, basetoken);
+                    }
+                    i--;
+                }
+                else if (woweez == "skipto")
+                {
+                    tokens.RemoveAt(i);
+                    int irequest /*<- that's a þaldi reference*/ = int.Parse(tokens[i].contents);
+                    if (irequest * 256 < fileposition)
+                        addconsole(tokens[i - 1] + " already passed page " + irequest + "!");
+                    else
+                        fileposition = irequest * 256;
+                    tokens.RemoveAt(i);
+                    i--;
+                }
+                else if (woweez == "+" || woweez == "-")
+                    i++;
+                else
+                    fileposition++;
+            }
+            if (outputting == 3)
+            {
+                outputtokens(tokens, filelocation);
+                return;
+            }
+            List<int> filedata = new List<int>();
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                string woweez = tokens[i].contents;
+                if (woweez == "+" || woweez == "-")
+                {
+                    i++;
+                    int addition;
+                    if (setdata.ContainsKey(tokens[i].contents))
+                        addition = setdata[tokens[i].contents];
+                    else
+                        addition = parsedata(tokens[i]);
+                    if (woweez == "+")
+                        filedata[filedata.Count - 1] += addition;
+                    else
+                        filedata[filedata.Count - 1] -= addition;
+                }
+                else
+                {
+                    if (setdata.ContainsKey(tokens[i].contents))
+                        filedata.Add(setdata[tokens[i].contents]);
+                    else
+                        filedata.Add(parsedata(tokens[i]));
+                }
+            }
+            byte[] outputdata = new byte[filedata.Count];
+            for (int i = 0; i < filedata.Count; i++)
+            {
+                if (filedata[i] < 0 || filedata[i] > 255)
+                {
+                    addconsole("resultant number " + filedata[i] + " does not fit as a byte!");
+                    if (filedata[i] < 0)
+                        outputdata[i] = (byte)((filedata[i] % 256) + 256);
+                    else
+                        outputdata[i] = (byte)(filedata[i] % 256);
+                }
+                else
+                    outputdata[i] = (byte)filedata[i];
+            }
+            //actual file processing
+            string writefile = Path.ChangeExtension(filelocation, "bin");
+            if (!File.Exists(writefile))
+                File.Create(writefile).Dispose();
+            File.WriteAllBytes(writefile, outputdata);
+            addconsole("output to " + writefile);
         }
+        byte topbyte(int jumbo) => (byte)((jumbo >> 8) & 255);
+        byte bottombyte(int josh) => (byte)(josh & 255);
         void addconsole(string message)
         {
             frontform.addconsole(message);
@@ -220,6 +342,36 @@ namespace skabegne
             newtoken.origins.Insert(0, "line " + line + " in " + originfile);
             tokens.Add(newtoken);
             piece = string.Empty;
+        }
+        int parsedata(tokey input)
+        {
+            if (input.contents.StartsWith("#"))
+            {
+                if (int.TryParse(input.contents.Substring(1), out int res))
+                    return res;
+                addconsole("cannot parse " + input + " as integer!");
+                return 0;
+            }
+            if (input.contents.StartsWith("&"))
+            {
+                int result = 0;
+                for (int i = 1; i < input.contents.Length; i++)
+                {
+                    char jumbojosh = input.contents[i];
+                    if (jumbojosh == '_')
+                        continue;
+                    result <<= 1;
+                    if (jumbojosh == '1')
+                        result |= 1;
+                    else if (jumbojosh != '0')
+                    {
+                        addconsole(input + " contains invalid character '" + jumbojosh.ToString() + "' !");
+                    }
+                }
+                return result;
+            }
+            addconsole("cannot parse " + input + "!");
+            return 0;
         }
         void outputtokens(List<tokey> tokens, string originallocation)
         {
