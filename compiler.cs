@@ -10,7 +10,7 @@ namespace skabegne
     {
         static string[] reservedkeywords = new string[] { "macro", "alias", "[", "]", "enable", "disable", "padtonext", "paduntil", "skipto", "when", "whenn't", "insertfile", "protect", "contratect", "+", "-", "undef", "stopandoutput", "setstatic", "setdynamic", "consoleout" };
         static string[] specialkewowrdsws = new string[] { "macro", "alias", "enable", "disable", "when", "whenn't", "insertfile", "protect", "contratect", "undef", "setstatic", "setdynamic", "consoleout" };
-        public Form1 frontform;
+        public static Form1 frontform;
         public void compile(string filecontents, string filelocation, int outputting)
         {
             List<tokey> tokens = tokenize(filecontents, new List<string>(), Path.GetFileName(filelocation));
@@ -247,15 +247,14 @@ namespace skabegne
             }
             //uhh the padding stuff
             int fileposition = 0;
-            Dictionary<string, int> setdata = new Dictionary<string, int>() { {" ", 0} };
+            Dictionary<string, int> labulars = new Dictionary<string, int>();
             for (int i = 0; i < tokens.Count; i++)
             {
                 string woweez = tokens[i].contents;
                 if (woweez.EndsWith(":"))
                 {
                     string name = woweez.Substring(0, woweez.Length-1);
-                    setdata.Add("<" + name, topbyte(fileposition));
-                    setdata.Add(">" + name, bottombyte(fileposition));
+                    labulars.Add(name, fileposition);
                     tokens.RemoveAt(i);
                     i--;
                 }
@@ -293,7 +292,9 @@ namespace skabegne
                     i--;
                 }
                 else if (woweez == "+" || woweez == "-")
-                    i++;
+                    i++; //skip next number
+                else if (woweez.StartsWith("%") || woweez.StartsWith("##"))
+                    fileposition += 2;
                 else
                     fileposition++;
             }
@@ -302,57 +303,135 @@ namespace skabegne
                 outputtokens(tokens, filelocation);
                 return;
             }
-            List<int> filedata = new List<int>();
+            List<numberwithtype> filedata = new List<numberwithtype>();
+            fileposition = 0;
             for (int i = 0; i < tokens.Count; i++)
             {
                 string woweez = tokens[i].contents;
                 if (woweez == "+" || woweez == "-")
                 {
-                    i++;
-                    int addition;
-                    if (setdata.ContainsKey(tokens[i].contents))
-                        addition = setdata[tokens[i].contents];
-                    else
-                        addition = parsedata(tokens[i]);
-                    if (woweez == "+")
-                        filedata[filedata.Count - 1] += addition;
-                    else
-                        filedata[filedata.Count - 1] -= addition;
+                    numberwithtype add = parsenum(tokens[i+1].contents, labulars, fileposition);
+                    if (woweez == "-")
+                        add.number = -add.number;
+                    filedata[i-1].number += add.number;
+                    i++; //skip next number
                 }
                 else
                 {
-                    if (setdata.ContainsKey(tokens[i].contents))
-                        filedata.Add(setdata[tokens[i].contents]);
+                    numberwithtype ass = parsenum(tokens[i].contents, labulars, fileposition);
+                    if (ass.bipe == numberwithtype.numtype.byte_but_theres_two_of_them)
+                        fileposition += 2;
                     else
-                        filedata.Add(parsedata(tokens[i]));
+                        fileposition++;
+                    filedata.Add(ass);
                 }
             }
-            byte[] outputdata = new byte[filedata.Count];
+            List<byte> outputdata = new List<byte>();
             for (int i = 0; i < filedata.Count; i++)
             {
-                if (filedata[i] < 0 || filedata[i] > 255)
-                {
-                    addconsole("resultant number " + filedata[i] + " does not fit as a byte!");
-                    if (filedata[i] < 0)
-                        outputdata[i] = (byte)((filedata[i] % 256) + 256);
-                    else
-                        outputdata[i] = (byte)(filedata[i] % 256);
-                }
-                else
-                    outputdata[i] = (byte)filedata[i];
+                outputdata.AddRange(filedata[i].getasbyte());
             }
             //actual file processing
             string writefile = Path.ChangeExtension(filelocation, "bin");
             if (!File.Exists(writefile))
                 File.Create(writefile).Dispose();
-            File.WriteAllBytes(writefile, outputdata);
+            File.WriteAllBytes(writefile, outputdata.ToArray());
             addconsole("output to " + writefile);
         }
-        byte topbyte(int jumbo) => (byte)((jumbo >> 8) & 255);
-        byte bottombyte(int josh) => (byte)(josh & 255);
-        void addconsole(string message)
+        public static byte topbyte(int jumbo) => (byte)((jumbo >> 8) & 255);
+        public static byte bottombyte(int josh) => (byte)(josh & 255);
+        public static int goodmod(int a, int modulate)
+        {
+            if (a < 0)
+                return (a % modulate) + modulate;
+            return a % modulate;
+        }
+        public static void addconsole(string message)
         {
             frontform.addconsole(message);
+        }
+        numberwithtype parsenum(string input, Dictionary<string, int> labulars, int curfilepos)
+        {
+            if (input.StartsWith("#"))
+            {
+                if (int.TryParse(input.Substring(1), out int res))
+                    return new numberwithtype(res, numberwithtype.numtype.bite);
+                else
+                {
+                    addconsole("cannot parse " + input + " as integer!");
+                    return new numberwithtype(0, numberwithtype.numtype.bite);
+                }
+            }
+            else if (input.StartsWith("##"))
+            {
+                if (int.TryParse(input.Substring(2), out int res))
+                    return new numberwithtype(res, numberwithtype.numtype.byte_but_theres_two_of_them);
+                else
+                {
+                    addconsole("cannot parse " + input + " as integer!");
+                    return new numberwithtype(0, numberwithtype.numtype.byte_but_theres_two_of_them);
+                }
+            }
+            else if (input.StartsWith("%"))
+            {
+                if (labulars.ContainsKey(input.Substring(1)))
+                    return new numberwithtype(labulars[input.Substring(1)], numberwithtype.numtype.byte_but_theres_two_of_them);
+                else
+                {
+                    addconsole("label " + input + " doesn't exist!");
+                    return new numberwithtype(0, numberwithtype.numtype.byte_but_theres_two_of_them);
+                }
+            }
+            else if (input.StartsWith("*"))
+            {
+                if (labulars.ContainsKey(input.Substring(1)))
+                    return new numberwithtype(labulars[input.Substring(1)] - curfilepos, numberwithtype.numtype.this_one_can_be_negative);
+                else
+                {
+                    addconsole("label " + input + " doesn't exist!");
+                    return new numberwithtype(0, numberwithtype.numtype.this_one_can_be_negative);
+                }
+            }
+            else if (input.StartsWith("&"))
+            {
+                int result = 0;
+                int bitcount = 0;
+                for (int j = 1; j < input.Length; j++)
+                {
+                    char jumbojosh = input[j];
+                    if (jumbojosh == '_')
+                        continue;
+                    result <<= 1;
+                    if (jumbojosh == '1')
+                    {
+                        result |= 1;
+                        bitcount++;
+                    }
+                    else if (jumbojosh != '0')
+                        bitcount++;
+                    else
+                        addconsole(input + " contains invalid character '" + jumbojosh.ToString() + "' !");
+                }
+                if (bitcount > 8)
+                    return new numberwithtype(result, numberwithtype.numtype.byte_but_theres_two_of_them);
+                else
+                    return new numberwithtype(result, numberwithtype.numtype.bite);
+            }
+            else if (input.StartsWith("$"))
+            {
+                if (int.TryParse(input.Substring(1), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out int res))
+                    return new numberwithtype(res, numberwithtype.numtype.bite);
+                else
+                {
+                    addconsole("cannot parse " + input + " as integer!");
+                    return new numberwithtype(0, numberwithtype.numtype.bite);
+                }
+            }
+            else
+            {
+                addconsole("cannot parse " + input + "!");
+                return new numberwithtype(0, numberwithtype.numtype.bite);
+            }
         }
         List<tokey> tokenize(string filecontents, List<string> origins, string originfile)
         {
@@ -414,36 +493,6 @@ namespace skabegne
             tokens.Add(newtoken);
             piece = string.Empty;
         }
-        int parsedata(tokey input)
-        {
-            if (input.contents.StartsWith("#"))
-            {
-                if (int.TryParse(input.contents.Substring(1), out int res))
-                    return res;
-                addconsole("cannot parse " + input + " as integer!");
-                return 0;
-            }
-            if (input.contents.StartsWith("&"))
-            {
-                int result = 0;
-                for (int i = 1; i < input.contents.Length; i++)
-                {
-                    char jumbojosh = input.contents[i];
-                    if (jumbojosh == '_')
-                        continue;
-                    result <<= 1;
-                    if (jumbojosh == '1')
-                        result |= 1;
-                    else if (jumbojosh != '0')
-                    {
-                        addconsole(input + " contains invalid character '" + jumbojosh.ToString() + "' !");
-                    }
-                }
-                return result;
-            }
-            addconsole("cannot parse " + input + "!");
-            return 0;
-        }
         void outputtokens(List<tokey> tokens, string originallocation)
         {
             StringBuilder tempbuilder = new StringBuilder();
@@ -484,5 +533,48 @@ namespace skabegne
     {
         public tokey[] contents;
         public string[] parameternames;
+    }
+    class numberwithtype
+    {
+        public int number;
+        public numtype bipe;
+        public enum numtype
+        {
+            bite,
+            byte_but_theres_two_of_them,
+            this_one_can_be_negative
+        }
+        public numberwithtype(int number, numtype bipe)
+        {
+            this.number = number;
+            this.bipe = bipe;
+        }
+        public byte[] getasbyte()
+        {
+            switch (bipe)
+            {
+                case numtype.bite:
+                    if (number < 0 || number > 255)
+                        compiler.addconsole("resultant number " + number + " does not fit as a byte!");
+                    number = compiler.goodmod(number, 256);
+                    return new byte[1] { (byte)number };
+
+                case numtype.byte_but_theres_two_of_them:
+                    if (number < 0 || number > 65535)
+                        compiler.addconsole("resultant number " + number + " does not fit as 2 bytes!");
+                    number = compiler.goodmod(number, 65536);
+                    return new byte[2] { compiler.topbyte(number), compiler.bottombyte(number) };
+
+                case numtype.this_one_can_be_negative:
+                    if (number < -128 || number > 127)
+                        compiler.addconsole("resultant number " + number + " does not fit as a signed byte!");
+                    if (number < 0)
+                        number = 256 + number;
+                    number = compiler.goodmod(number, 256);
+                    return new byte[1] { (byte)number };
+            }
+
+            return new byte[1] { byte.MinValue };
+        }
     }
 }
